@@ -77,6 +77,10 @@ import {
   LivingBridgeHub,
   type BridgeSubTab,
 } from './components/living-bridge/LivingBridgeHub';
+import {
+  GoogleWorkspaceHub,
+  type GoogleWorkspaceSubTab,
+} from './components/workspace/GoogleWorkspaceHub';
 import type { SignalOriginType } from './lib/pauseProtocolData';
 import { DEMO_TABLOIDS } from './lib/demoTabloidsData';
 import { UI_COPY, useAppLanguage } from './lib/i18n';
@@ -139,6 +143,7 @@ export default function App() {
         tab === 'bridge' ||
         tab === 'culture' ||
         tab === 'community' ||
+        tab === 'workspace' ||
         tab === 'plan' ||
         tab === 'focus'
       ) {
@@ -148,6 +153,17 @@ export default function App() {
       // ignore URL errors
     }
     return 'stream';
+  });
+  const [workspaceInitialSubTab] = useState<GoogleWorkspaceSubTab>(() => {
+    try {
+      const sub = new URLSearchParams(window.location.search).get('subtab');
+      if (sub === 'contacts' || sub === 'chat' || sub === 'meet') {
+        return sub;
+      }
+    } catch {
+      // ignore URL errors
+    }
+    return 'contacts';
   });
   const [bridgeInitialSubTab, setBridgeInitialSubTab] = useState<BridgeSubTab>(
     () => {
@@ -838,6 +854,28 @@ export default function App() {
             isStaff={isAdmin}
             onOpenSplash={() => setShowSplash(true)}
             onRefreshAccess={handleRefreshStaffAccess}
+            onToast={showToast}
+          />
+        </main>
+      ) : activeTab === 'workspace' ? (
+        <main
+          key={`workspace-${pageRefreshKey}`}
+          className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1"
+        >
+          <GoogleWorkspaceHub
+            token={needsAuth ? null : token}
+            isSigningIn={isSigningIn}
+            authError={authError}
+            sessionExpired={sessionExpired}
+            initialSubTab={workspaceInitialSubTab}
+            onConnect={() => void handleSignIn()}
+            onTokenExpired={(message) => {
+              clearAccessToken();
+              setToken(null);
+              setNeedsAuth(true);
+              setSessionExpired(true);
+              setAuthError(message);
+            }}
             onToast={showToast}
           />
         </main>

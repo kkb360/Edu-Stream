@@ -95,6 +95,7 @@ export const UI_COPY = {
     bridge: { en: 'Living Bridge', zu: 'Ibhuloho Eliphilayo' },
     culture: { en: 'Tabloids & Media', zu: 'Izindaba neMidia' },
     community: { en: 'Community', zu: 'Umphakathi' },
+    workspace: { en: 'Workspace', zu: 'I-Workspace' },
     plan: { en: 'Planner', zu: 'Uhlelo' },
     signIn: { en: 'Sign In / Sign Up', zu: 'Ngena / Bhalisa' },
     signOut: { en: 'Sign out', zu: 'Phuma' },

@@ -3,7 +3,7 @@ import { LogIn, LogOut, RefreshCw } from 'lucide-react';
 import { WachawiLogo } from './WachawiLogo';
 import { UI_COPY, useAppLanguage } from '../lib/i18n';
 
-export type WorkspaceTab = 'stream' | 'bridge' | 'culture' | 'community' | 'plan' | 'focus';
+export type WorkspaceTab = 'stream' | 'bridge' | 'culture' | 'community' | 'workspace' | 'plan' | 'focus';
 
 interface TopBarProps {
   isSignedIn: boolean;
@@ -21,11 +21,12 @@ interface TopBarProps {
   isRefreshingApp?: boolean;
 }
 
-const NAV_ITEMS: { id: WorkspaceTab; key: 'stream' | 'bridge' | 'culture' | 'community' | 'plan' }[] = [
+const NAV_ITEMS: { id: WorkspaceTab; key: 'stream' | 'bridge' | 'culture' | 'community' | 'workspace' | 'plan' }[] = [
   { id: 'stream', key: 'stream' },
   { id: 'bridge', key: 'bridge' },
   { id: 'culture', key: 'culture' },
   { id: 'community', key: 'community' },
+  { id: 'workspace', key: 'workspace' },
   { id: 'plan', key: 'plan' },
 ];
 
