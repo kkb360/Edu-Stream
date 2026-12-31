@@ -1,0 +1,845 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized Admin and/or Developer role record for the Ubuntu Admin & Developer Studio.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified email address of the Admin or Developer user."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin_developer", "admin", "developer"],
+          "description": "Assigned role granting Admin, Developer, or combined Admin & Developer access."
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when staff access was granted."
+        }
+      },
+      "required": ["email", "role", "grantedBy", "createdAt"]
+    },
+    "ContentItem": {
+      "title": "ContentItem",
+      "description": "Tabloid article, music drop, or video published via the Admin Studio for Audience users.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "ai_movies",
+            "ai_shorts",
+            "ai_images",
+            "ai_music",
+            "ai_podcast",
+            "tabloid",
+            "music",
+            "video"
+          ],
+          "description": "Content slot category (AI Movies, AI Shorts, AI Images, AI Music, AI Podcast, or editorial drops)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Headline or track/video title."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 260,
+          "description": "Short deck, teaser, or vibe description."
+        },
+        "creator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Author, artist, DJ, or video creator name."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Editorial beat or genre tag."
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "South African city or cultural hub."
+        },
+        "bodyMarkdown": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "Markdown article body or show notes."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Audio stream URL or video embed/stream URL."
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Cover artwork URL or bundled asset path."
+        },
+        "duration": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Track duration, video length, or estimated read time."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the drop is highlighted in the Audience spotlight."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the drop is visible to the Audience."
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who published this item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "subtitle",
+        "creator",
+        "category",
+        "city",
+        "bodyMarkdown",
+        "mediaUrl",
+        "coverUrl",
+        "duration",
+        "featured",
+        "published",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MeetingPrepNoteDoc": {
+      "title": "MeetingPrepNoteDoc",
+      "description": "Private Markdown meeting preparation notes tied to a specific Google Calendar event.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the note owner."
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "Original Google Calendar event ID."
+        },
+        "eventTitle": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Cached Google Calendar event summary."
+        },
+        "eventDate": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "ISO calendar date string (YYYY-MM-DD)."
+        },
+        "objective": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Single-line desired outcome for the meeting."
+        },
+        "markdownBody": {
+          "type": "string",
+          "maxLength": 25000,
+          "description": "Full Markdown-formatted meeting preparation notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of note creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last save."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "eventId",
+        "eventTitle",
+        "eventDate",
+        "objective",
+        "markdownBody",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeaturedStreamConfig": {
+      "title": "FeaturedStreamConfig",
+      "description": "Admin-managed featured quickstart video configuration for the main WACHAWI stream player.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Display title for the featured quickstart stream."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 260,
+          "description": "Host, studio, or episode metadata line."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["mux", "url"],
+          "description": "Whether the video source is a Mux Playback ID or a direct video URL."
+        },
+        "videoSource": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Mux Playback ID or direct HTTPS/local video URL."
+        },
+        "posterUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional poster thumbnail URL for the video player."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the verified admin who updated the featured stream."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the featured stream was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "sourceType",
+        "videoSource",
+        "posterUrl",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "UserUpload": {
+      "title": "UserUpload",
+      "description": "Metadata for a user-uploaded file stored in Firebase Storage (images, videos, audio, documents).",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the uploader."
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the uploader."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Original sanitized file name."
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Validated MIME type."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "File size in bytes (1 to 104857600)."
+        },
+        "storagePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Firebase Storage object path."
+        },
+        "downloadUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 1500,
+          "description": "HTTPS download URL returned by Firebase Storage."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["video", "audio", "image", "document"],
+          "description": "High-level file category."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"],
+          "description": "Whether the file is visible to the community or private to the owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of upload."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "ownerName",
+        "fileName",
+        "mimeType",
+        "sizeBytes",
+        "storagePath",
+        "downloadUrl",
+        "category",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "Real-time text chat room.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Display name of the chat room."
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Short topic description."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the creator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": ["name", "topic", "createdBy", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time message inside a chat room, with optional uploaded file attachment.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent chat room ID."
+        },
+        "senderUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the sender."
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name or username of the sender."
+        },
+        "senderPhotoUrl": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Optional HTTPS avatar URL of the sender."
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Message text content."
+        },
+        "attachmentUrl": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Optional HTTPS URL to an attached file."
+        },
+        "attachmentName": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Optional display filename of the attached file."
+        },
+        "attachmentType": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional MIME type or category of the attachment."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was sent."
+        }
+      },
+      "required": [
+        "roomId",
+        "senderUid",
+        "senderName",
+        "senderPhotoUrl",
+        "text",
+        "attachmentUrl",
+        "attachmentName",
+        "attachmentType",
+        "createdAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public non-PII community profile containing username and profile picture URL (no email or phone).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Public display username."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Optional HTTPS URL to the user profile picture."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["uid", "username", "photoUrl", "updatedAt"]
+    },
+    "VideoRoom": {
+      "title": "VideoRoom",
+      "description": "WebRTC peer-to-peer video chat room signaling state.",
+      "type": "object",
+      "properties": {
+        "roomName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Room title."
+        },
+        "hostUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the room host."
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the host."
+        },
+        "guestUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the joining guest, or empty while waiting."
+        },
+        "guestName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Display name of the joining guest."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "active", "ended"],
+          "description": "Current call state."
+        },
+        "offerSdp": {
+          "type": "string",
+          "maxLength": 25000,
+          "description": "WebRTC SDP offer string."
+        },
+        "offerType": {
+          "type": "string",
+          "enum": ["", "offer"],
+          "description": "WebRTC offer SDP type."
+        },
+        "answerSdp": {
+          "type": "string",
+          "maxLength": 25000,
+          "description": "WebRTC SDP answer string."
+        },
+        "answerType": {
+          "type": "string",
+          "enum": ["", "answer"],
+          "description": "WebRTC answer SDP type."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "roomName",
+        "hostUid",
+        "hostName",
+        "guestUid",
+        "guestName",
+        "status",
+        "offerSdp",
+        "offerType",
+        "answerSdp",
+        "answerType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IceCandidate": {
+      "title": "IceCandidate",
+      "description": "Serialized WebRTC ICE candidate for call negotiation.",
+      "type": "object",
+      "properties": {
+        "candidate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "ICE candidate string."
+        },
+        "sdpMid": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "SDP media stream identification tag."
+        },
+        "sdpMLineIndex": {
+          "type": "integer",
+          "description": "SDP m-line index."
+        },
+        "senderUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the peer that produced this candidate."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["candidate", "sdpMid", "sdpMLineIndex", "senderUid", "createdAt"]
+    },
+    "LivingVerificationRecord": {
+      "title": "LivingVerificationRecord",
+      "description": "Private human-in-the-loop Living Verification decision record balancing AI signals with lived observation.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the record owner."
+        },
+        "scenarioTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Short title for the human-AI review scenario."
+        },
+        "aiSignal": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1200,
+          "description": "The AI recommendation or signal being reviewed."
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["verify", "pause_consult", "override"],
+          "description": "Final human discernment decision."
+        },
+        "checkedIds": {
+          "type": "array",
+          "description": "Completed human verification check IDs (max 4)."
+        },
+        "humanObservation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Direct human observation of the living person or context."
+        },
+        "languageNote": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Optional vernacular phrase or nuance note."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "st", "zu"],
+          "description": "Primary language used for the note."
+        },
+        "contextRiskFlag": {
+          "type": "boolean",
+          "description": "Whether a local context mismatch was flagged."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "scenarioTitle",
+        "aiSignal",
+        "decision",
+        "checkedIds",
+        "humanObservation",
+        "languageNote",
+        "languageCode",
+        "contextRiskFlag",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BridgeTerm": {
+      "title": "BridgeTerm",
+      "description": "Community-contributed multilingual term bridging English, Sesotho/Sepedi, and isiZulu with human-AI nuance.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the contributor."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Epistemology", "Discernment", "Infant Care", "Governance"],
+          "description": "Theme category for the term."
+        },
+        "en": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "English expression."
+        },
+        "st": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Sesotho or Sepedi expression."
+        },
+        "zu": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "isiZulu expression."
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600,
+          "description": "Plain-language lived meaning."
+        },
+        "aiMisses": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Important nuance that AI systems often flatten or overlook."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "category",
+        "en",
+        "st",
+        "zu",
+        "meaning",
+        "aiMisses",
+        "createdAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public experience post readable by everyone where verified community members share stories about AI safety, health, wearables, and culture. Contains zero private PII.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the post author."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Public display name or username."
+        },
+        "authorPhotoUrl": {
+          "type": "string",
+          "maxLength": 1500,
+          "pattern": "^(|https://.*)$",
+          "description": "Optional public HTTPS avatar URL."
+        },
+        "topic": {
+          "type": "string",
+          "enum": [
+            "AI Safety",
+            "Human-AI Health",
+            "Neural & Wearables",
+            "Everyday AI",
+            "Language & Culture"
+          ],
+          "description": "Topic category for filtering public experience posts."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "description": "Concise headline for the experience post."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 3000,
+          "description": "Full public story or reflection shared by the author."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "authorPhotoUrl",
+        "topic",
+        "title",
+        "body",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role directory managed strictly by verified admins."
+    },
+    "/contentItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentItem" },
+      "description": "Published Tabloids, Music, and Videos readable by Audience and writable exclusively by Admins."
+    },
+    "/users/{userId}/meetingNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/MeetingPrepNoteDoc" },
+      "description": "Private Markdown preparation notes scoped strictly to the authenticated owner UID."
+    },
+    "/streamConfig/{configId}": {
+      "schema": { "$ref": "#/entities/FeaturedStreamConfig" },
+      "description": "Admin-configurable featured quickstart video stream settings readable by the audience."
+    },
+    "/userUploads/{uploadId}": {
+      "schema": { "$ref": "#/entities/UserUpload" },
+      "description": "Uploaded file metadata referencing Firebase Storage objects."
+    },
+    "/chatRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Real-time community text chat rooms."
+    },
+    "/chatRooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time text and attachment messages within a chat room."
+    },
+    "/videoRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/VideoRoom" },
+      "description": "WebRTC peer-to-peer video chat rooms and SDP signaling."
+    },
+    "/videoRooms/{roomId}/offerCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "Host ICE candidates for a video room."
+    },
+    "/videoRooms/{roomId}/answerCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "Guest ICE candidates for a video room."
+    },
+    "/userProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public non-PII community profiles storing username and avatar URL."
+    },
+    "/users/{userId}/livingVerifications/{recordId}": {
+      "schema": { "$ref": "#/entities/LivingVerificationRecord" },
+      "description": "Private human-AI Living Verification decision records scoped strictly to the owner UID."
+    },
+    "/bridgeTerms/{termId}": {
+      "schema": { "$ref": "#/entities/BridgeTerm" },
+      "description": "Shared trilingual glossary terms bridging English, Sesotho/Sepedi, and isiZulu."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Public community experience posts readable by everyone and creatable by verified users."
+    }
+  }
+}

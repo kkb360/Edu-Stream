@@ -1,0 +1,651 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isHttpsUrl(url) {
+      return url is string && url.matches('^https://.+');
+    }
+
+    // Primary Admin & Developer account (thek3rsa@gmail.com)
+    function isBootstrapAdminDeveloper() {
+      return isVerifiedUser() && request.auth.token.email == 'thek3rsa@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdminDeveloper() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin_developer', 'admin']
+      );
+    }
+
+    function isStaff() {
+      return isBootstrapAdminDeveloper() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin_developer', 'admin', 'developer']
+      );
+    }
+
+    // Entity Validation Blueprints (verbatim bounds from firebase-blueprint.json)
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'role', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'grantedBy', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.role in ['admin_developer', 'admin', 'developer'] &&
+        data.grantedBy is string && isValidId(data.grantedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidContentItem(data) {
+      return data.keys().hasAll([
+          'type', 'title', 'subtitle', 'creator', 'category', 'city',
+          'bodyMarkdown', 'mediaUrl', 'coverUrl', 'duration',
+          'featured', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'type', 'title', 'subtitle', 'creator', 'category', 'city',
+          'bodyMarkdown', 'mediaUrl', 'coverUrl', 'duration',
+          'featured', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.type in [
+          'ai_movies', 'ai_shorts', 'ai_images', 'ai_music', 'ai_podcast',
+          'tabloid', 'music', 'video'
+        ] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.subtitle is string && data.subtitle.size() <= 260 &&
+        data.creator is string && data.creator.size() >= 1 && data.creator.size() <= 100 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+        data.city is string && data.city.size() <= 50 &&
+        data.bodyMarkdown is string && data.bodyMarkdown.size() <= 20000 &&
+        data.mediaUrl is string && data.mediaUrl.size() <= 1000 &&
+        data.coverUrl is string && data.coverUrl.size() <= 1000 &&
+        data.duration is string && data.duration.size() <= 24 &&
+        data.featured is bool &&
+        data.published is bool &&
+        data.authorUid is string && isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMeetingNote(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'eventId', 'eventTitle', 'eventDate',
+          'objective', 'markdownBody', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'eventId', 'eventTitle', 'eventDate',
+          'objective', 'markdownBody', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 256 &&
+        data.eventTitle is string && data.eventTitle.size() <= 200 &&
+        data.eventDate is string && data.eventDate.size() <= 32 &&
+        data.objective is string && data.objective.size() <= 300 &&
+        data.markdownBody is string && data.markdownBody.size() <= 25000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStreamConfig(data) {
+      return data.keys().hasAll([
+          'title', 'subtitle', 'sourceType', 'videoSource',
+          'posterUrl', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'subtitle', 'sourceType', 'videoSource',
+          'posterUrl', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.subtitle is string && data.subtitle.size() <= 260 &&
+        data.sourceType in ['mux', 'url'] &&
+        data.videoSource is string && data.videoSource.size() >= 1 && data.videoSource.size() <= 1000 &&
+        data.posterUrl is string && data.posterUrl.size() <= 1000 &&
+        data.updatedBy is string && isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserUpload(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'ownerName', 'fileName', 'mimeType', 'sizeBytes',
+          'storagePath', 'downloadUrl', 'category', 'visibility', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'ownerName', 'fileName', 'mimeType', 'sizeBytes',
+          'storagePath', 'downloadUrl', 'category', 'visibility', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180 &&
+        data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120 &&
+        data.sizeBytes is int && data.sizeBytes > 0 && data.sizeBytes <= 104857600 &&
+        data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 500 &&
+        data.storagePath.matches('^uploads/' + data.ownerUid + '/.+') &&
+        data.downloadUrl is string && data.downloadUrl.size() >= 8 && data.downloadUrl.size() <= 1500 &&
+        isHttpsUrl(data.downloadUrl) &&
+        data.category in ['video', 'audio', 'image', 'document'] &&
+        data.visibility in ['public', 'private'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatRoom(data) {
+      return data.keys().hasAll(['name', 'topic', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'topic', 'createdBy', 'createdAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.topic is string && data.topic.size() <= 200 &&
+        data.createdBy is string && isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll([
+          'roomId', 'senderUid', 'senderName', 'senderPhotoUrl', 'text',
+          'attachmentUrl', 'attachmentName', 'attachmentType', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomId', 'senderUid', 'senderName', 'senderPhotoUrl', 'text',
+          'attachmentUrl', 'attachmentName', 'attachmentType', 'createdAt'
+        ]) &&
+        data.roomId is string && isValidId(data.roomId) &&
+        data.senderUid is string && isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+        data.senderPhotoUrl is string && data.senderPhotoUrl.size() <= 1500 &&
+        (data.senderPhotoUrl == '' || isHttpsUrl(data.senderPhotoUrl)) &&
+        data.text is string && data.text.size() <= 2000 &&
+        data.attachmentUrl is string && data.attachmentUrl.size() <= 1500 &&
+        (data.attachmentUrl == '' || isHttpsUrl(data.attachmentUrl)) &&
+        data.attachmentName is string && data.attachmentName.size() <= 180 &&
+        data.attachmentType is string && data.attachmentType.size() <= 120 &&
+        (data.text.size() > 0 || data.attachmentUrl.size() > 0) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'username', 'photoUrl', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'username', 'photoUrl', 'updatedAt']) &&
+        data.uid is string && isValidId(data.uid) &&
+        data.username is string && data.username.size() >= 2 && data.username.size() <= 40 &&
+        data.photoUrl is string && data.photoUrl.size() <= 1500 &&
+        (data.photoUrl == '' || isHttpsUrl(data.photoUrl)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVideoRoom(data) {
+      return data.keys().hasAll([
+          'roomName', 'hostUid', 'hostName', 'guestUid', 'guestName',
+          'status', 'offerSdp', 'offerType', 'answerSdp', 'answerType',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomName', 'hostUid', 'hostName', 'guestUid', 'guestName',
+          'status', 'offerSdp', 'offerType', 'answerSdp', 'answerType',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.roomName is string && data.roomName.size() >= 2 && data.roomName.size() <= 80 &&
+        data.hostUid is string && isValidId(data.hostUid) &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 100 &&
+        data.guestUid is string && data.guestUid.size() <= 128 &&
+        (data.guestUid == '' || isValidId(data.guestUid)) &&
+        data.guestName is string && data.guestName.size() <= 100 &&
+        data.status in ['waiting', 'active', 'ended'] &&
+        data.offerSdp is string && data.offerSdp.size() <= 25000 &&
+        data.offerType in ['', 'offer'] &&
+        data.answerSdp is string && data.answerSdp.size() <= 25000 &&
+        data.answerType in ['', 'answer'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIceCandidate(data) {
+      return data.keys().hasAll(['candidate', 'sdpMid', 'sdpMLineIndex', 'senderUid', 'createdAt']) &&
+        data.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex', 'senderUid', 'createdAt']) &&
+        data.candidate is string && data.candidate.size() >= 1 && data.candidate.size() <= 2000 &&
+        data.sdpMid is string && data.sdpMid.size() <= 64 &&
+        data.sdpMLineIndex is int && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 32 &&
+        data.senderUid is string && isValidId(data.senderUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLivingVerification(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'scenarioTitle', 'aiSignal', 'decision', 'checkedIds',
+          'humanObservation', 'languageNote', 'languageCode', 'contextRiskFlag',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'scenarioTitle', 'aiSignal', 'decision', 'checkedIds',
+          'humanObservation', 'languageNote', 'languageCode', 'contextRiskFlag',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        data.scenarioTitle is string && data.scenarioTitle.size() >= 2 && data.scenarioTitle.size() <= 140 &&
+        data.aiSignal is string && data.aiSignal.size() >= 5 && data.aiSignal.size() <= 1200 &&
+        data.decision in ['verify', 'pause_consult', 'override'] &&
+        data.checkedIds is list && data.checkedIds.size() <= 4 &&
+        data.checkedIds.hasOnly(['living_observation', 'context_fit', 'language_nuance', 'mutual_stewardship']) &&
+        data.humanObservation is string && data.humanObservation.size() >= 1 && data.humanObservation.size() <= 1200 &&
+        data.languageNote is string && data.languageNote.size() <= 600 &&
+        data.languageCode in ['en', 'st', 'zu'] &&
+        data.contextRiskFlag is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBridgeTerm(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'category', 'en', 'st', 'zu', 'meaning', 'aiMisses', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'category', 'en', 'st', 'zu', 'meaning', 'aiMisses', 'createdAt'
+        ]) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        data.category in ['Epistemology', 'Discernment', 'Infant Care', 'Governance'] &&
+        data.en is string && data.en.size() >= 2 && data.en.size() <= 160 &&
+        data.st is string && data.st.size() <= 160 &&
+        data.zu is string && data.zu.size() <= 160 &&
+        (data.st.size() >= 2 || data.zu.size() >= 2) &&
+        data.meaning is string && data.meaning.size() >= 5 && data.meaning.size() <= 600 &&
+        data.aiMisses is string && data.aiMisses.size() <= 600 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'authorPhotoUrl', 'topic',
+          'title', 'body', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorUid', 'authorName', 'authorPhotoUrl', 'topic',
+          'title', 'body', 'createdAt', 'updatedAt'
+        ]) &&
+        data.authorUid is string && isValidId(data.authorUid) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 1500 &&
+        (data.authorPhotoUrl == '' || isHttpsUrl(data.authorPhotoUrl)) &&
+        data.topic in ['AI Safety', 'Human-AI Health', 'Neural & Wearables', 'Everyday AI', 'Language & Culture'] &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.body is string && data.body.size() >= 10 && data.body.size() <= 3000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Collection 1: Admin & Developer Registry (strict PII & RBAC isolation)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().grantedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().email == existing().email &&
+        incoming().grantedBy == existing().grantedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role']) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(adminUid) && isAdmin();
+    }
+
+    // Collection 2: AI Media Slots, Tabloids, Music & Videos (Admin & Developer publish, Audience read published)
+    match /contentItems/{itemId} {
+      allow get: if isValidId(itemId) && (
+        (resource != null && existing().published == true) || isStaff()
+      );
+      allow list: if existing().published == true || isStaff();
+      allow create: if isVerifiedUser() &&
+        isValidId(itemId) &&
+        isValidContentItem(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isStaff();
+      allow update: if isVerifiedUser() &&
+        isValidId(itemId) &&
+        isValidContentItem(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'type', 'title', 'subtitle', 'creator', 'category', 'city',
+          'bodyMarkdown', 'mediaUrl', 'coverUrl', 'duration',
+          'featured', 'published', 'updatedAt'
+        ]) &&
+        isStaff();
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isStaff();
+    }
+
+    // Collection 3: Private User Meeting Prep Notes (Markdown)
+    match /users/{userId}/meetingNotes/{noteId} {
+      allow get: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(noteId) &&
+        (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isOwner(userId) &&
+        isValidId(userId) &&
+        existing().ownerUid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(noteId) &&
+        isValidMeetingNote(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(noteId) &&
+        isValidMeetingNote(incoming()) &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().eventId == existing().eventId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'eventTitle', 'eventDate', 'objective', 'markdownBody', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(noteId) &&
+        existing().ownerUid == request.auth.uid;
+    }
+
+    // Collection 4: Featured Quickstart Stream Configuration (Public single-doc get, Admin & Developer write)
+    match /streamConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(configId) &&
+        isValidStreamConfig(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isStaff();
+      allow update: if isVerifiedUser() &&
+        isValidId(configId) &&
+        isValidStreamConfig(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'sourceType', 'videoSource',
+          'posterUrl', 'updatedBy', 'updatedAt'
+        ]) &&
+        isStaff();
+      allow delete: if isVerifiedUser() && isValidId(configId) && isStaff();
+    }
+
+    // Collection 5: Multi-File User Uploads (metadata pointing to Firebase Storage)
+    match /userUploads/{uploadId} {
+      allow get: if isValidId(uploadId) && (
+        (resource != null && existing().visibility == 'public') ||
+        (isSignedIn() && resource != null && existing().ownerUid == request.auth.uid) ||
+        isStaff()
+      );
+      allow list: if existing().visibility == 'public' ||
+        (isSignedIn() && existing().ownerUid == request.auth.uid) ||
+        isStaff();
+      allow create: if isVerifiedUser() &&
+        isValidId(uploadId) &&
+        isValidUserUpload(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(uploadId) &&
+        isValidUserUpload(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().fileName == existing().fileName &&
+        incoming().mimeType == existing().mimeType &&
+        incoming().sizeBytes == existing().sizeBytes &&
+        incoming().storagePath == existing().storagePath &&
+        incoming().downloadUrl == existing().downloadUrl &&
+        incoming().category == existing().category &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'updatedAt']) &&
+        (existing().ownerUid == request.auth.uid || isStaff());
+      allow delete: if isVerifiedUser() &&
+        isValidId(uploadId) &&
+        (existing().ownerUid == request.auth.uid || isStaff());
+    }
+
+    // Collection 6: Real-Time Text Chat Rooms & Messages
+    match /chatRooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && existing().name is string;
+      allow create: if isVerifiedUser() &&
+        isValidId(roomId) &&
+        isValidChatRoom(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(roomId) && isStaff();
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId);
+        allow list: if isSignedIn() && existing().roomId == roomId;
+        allow create: if isVerifiedUser() &&
+          isValidId(roomId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(incoming()) &&
+          incoming().roomId == roomId &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(roomId) &&
+          isValidId(messageId) &&
+          (existing().senderUid == request.auth.uid || isStaff());
+      }
+    }
+
+    // Collection 7: Real-Time WebRTC Video Chat Rooms & ICE Signaling
+    match /videoRooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && existing().status in ['waiting', 'active', 'ended'];
+      allow create: if isVerifiedUser() &&
+        isValidId(roomId) &&
+        isValidVideoRoom(incoming()) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().guestUid == '' &&
+        incoming().status == 'waiting' &&
+        incoming().answerSdp == '' &&
+        incoming().answerType == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(roomId) &&
+        isValidVideoRoom(incoming()) &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().hostName == existing().hostName &&
+        incoming().roomName == existing().roomName &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isStaff() ||
+          // Action 1: Host updates offer while room is not ended
+          (existing().status != 'ended' &&
+            existing().hostUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['offerSdp', 'offerType', 'updatedAt'])) ||
+          // Action 2: Guest joins waiting room and posts SDP answer
+          (existing().status == 'waiting' &&
+            existing().hostUid != request.auth.uid &&
+            incoming().guestUid == request.auth.uid &&
+            incoming().status == 'active' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['guestUid', 'guestName', 'answerSdp', 'answerType', 'status', 'updatedAt'])) ||
+          // Action 3: Host or Guest ends active/waiting call
+          (existing().status != 'ended' &&
+            (existing().hostUid == request.auth.uid || existing().guestUid == request.auth.uid) &&
+            incoming().status == 'ended' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidId(roomId) &&
+        (existing().hostUid == request.auth.uid || isStaff());
+
+      match /offerCandidates/{candidateId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(candidateId) &&
+          (get(/databases/$(database)/documents/videoRooms/$(roomId)).data.hostUid == request.auth.uid ||
+           get(/databases/$(database)/documents/videoRooms/$(roomId)).data.guestUid == request.auth.uid ||
+           get(/databases/$(database)/documents/videoRooms/$(roomId)).data.status == 'waiting');
+        allow list: if isSignedIn() &&
+          (get(/databases/$(database)/documents/videoRooms/$(roomId)).data.hostUid == request.auth.uid ||
+           get(/databases/$(database)/documents/videoRooms/$(roomId)).data.guestUid == request.auth.uid ||
+           get(/databases/$(database)/documents/videoRooms/$(roomId)).data.status == 'waiting');
+        allow create: if isVerifiedUser() &&
+          isValidId(roomId) &&
+          isValidId(candidateId) &&
+          isValidIceCandidate(incoming()) &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/videoRooms/$(roomId)).data.hostUid == request.auth.uid &&
+          get(/databases/$(database)/documents/videoRooms/$(roomId)).data.status != 'ended';
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(roomId) &&
+          isValidId(candidateId) &&
+          (existing().senderUid == request.auth.uid || isStaff());
+      }
+
+      match /answerCandidates/{candidateId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(candidateId) &&
+          (get(/databases/$(database)/documents/videoRooms/$(roomId)).data.hostUid == request.auth.uid ||
+           get(/databases/$(database)/documents/videoRooms/$(roomId)).data.guestUid == request.auth.uid);
+        allow list: if isSignedIn() &&
+          (get(/databases/$(database)/documents/videoRooms/$(roomId)).data.hostUid == request.auth.uid ||
+           get(/databases/$(database)/documents/videoRooms/$(roomId)).data.guestUid == request.auth.uid);
+        allow create: if isVerifiedUser() &&
+          isValidId(roomId) &&
+          isValidId(candidateId) &&
+          isValidIceCandidate(incoming()) &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/videoRooms/$(roomId)).data.guestUid == request.auth.uid &&
+          get(/databases/$(database)/documents/videoRooms/$(roomId)).data.status != 'ended';
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(roomId) &&
+          isValidId(candidateId) &&
+          (existing().senderUid == request.auth.uid || isStaff());
+      }
+    }
+
+    // Collection 8: Public Non-PII Community Profiles (username + avatar URL only, zero PII)
+    match /userProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().uid is string && existing().username is string;
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['username', 'photoUrl', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isStaff());
+    }
+
+    // Collection 9: Private Living Verification Records (Human-AI Discernment Log)
+    match /users/{userId}/livingVerifications/{recordId} {
+      allow get: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(recordId) &&
+        (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isOwner(userId) &&
+        isValidId(userId) &&
+        existing().ownerUid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(recordId) &&
+        isValidLivingVerification(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(recordId) &&
+        existing().ownerUid == request.auth.uid;
+    }
+
+    // Collection 10: Shared Trilingual Language Bridge Terms
+    match /bridgeTerms/{termId} {
+      allow get: if isValidId(termId);
+      allow list: if existing().category in ['Epistemology', 'Discernment', 'Infant Care', 'Governance'];
+      allow create: if isVerifiedUser() &&
+        isValidId(termId) &&
+        isValidBridgeTerm(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() &&
+        isValidId(termId) &&
+        (existing().ownerUid == request.auth.uid || isStaff());
+    }
+
+    // Collection 11: Public Community Experience Posts (Readable by everyone, writable by verified users)
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if existing().topic in ['AI Safety', 'Human-AI Health', 'Neural & Wearables', 'Everyday AI', 'Language & Culture'];
+      allow create: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidCommunityPost(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidCommunityPost(incoming()) &&
+        existing().authorUid == request.auth.uid &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'title', 'body', 'updatedAt']);
+      allow delete: if isVerifiedUser() &&
+        isValidId(postId) &&
+        (existing().authorUid == request.auth.uid || isStaff());
+    }
+  }
+}

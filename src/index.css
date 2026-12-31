@@ -1,0 +1,324 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-ubuntu: "Ubuntu", ui-sans-serif, system-ui, sans-serif;
+  --color-obsidian-earth: #0c0907;
+  --color-clay-surface: #15110d;
+  --color-ochre-gold: #d6a964;
+  --color-crystal-cyan: #5edce6;
+  --color-ivory-text: #f4efe6;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #f4efe6;
+    background-color: #0c0907;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-ubuntu {
+    font-family: var(--font-ubuntu);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    outline-color: #d6a964;
+  }
+}
+
+/* Markdown Typography Styles for Meeting Prep & Tabloid Reader */
+.markdown-prose {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: #ede6da;
+}
+
+.markdown-prose h1 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 1.25rem;
+  margin-bottom: 0.6rem;
+}
+
+.markdown-prose h2 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #c8ff00;
+  margin-top: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-prose h3 {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #00f0ff;
+  margin-top: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.markdown-prose p {
+  margin-bottom: 0.75rem;
+}
+
+.markdown-prose ul {
+  list-style-type: disc;
+  padding-left: 1.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.markdown-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.markdown-prose li {
+  margin-bottom: 0.3rem;
+}
+
+.markdown-prose li > input[type="checkbox"] {
+  accent-color: #c8ff00;
+  margin-right: 0.45rem;
+}
+
+.markdown-prose blockquote {
+  border: 1px solid rgba(214, 169, 100, 0.38);
+  background: rgba(214, 169, 100, 0.08);
+  border-radius: 6px;
+  padding: 0.65rem 0.9rem;
+  margin: 0.85rem 0;
+  color: #f5e6c8;
+}
+
+.markdown-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: rgba(255, 255, 255, 0.09);
+  color: #00f0ff;
+  padding: 0.12rem 0.35rem;
+  border-radius: 4px;
+}
+
+.markdown-prose pre {
+  font-family: var(--font-mono);
+  background: #06060b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  margin: 0.85rem 0;
+}
+
+.markdown-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: #e4e4ed;
+}
+
+.markdown-prose a {
+  color: #00f0ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.markdown-prose hr {
+  border-color: rgba(255, 255, 255, 0.12);
+  margin: 1rem 0;
+}
+
+.markdown-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.85rem 0;
+  font-size: 0.85rem;
+}
+
+.markdown-prose th,
+.markdown-prose td {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+}
+
+.markdown-prose th {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Official Google Sign-In Material Button */
+.gsi-material-button {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  -webkit-appearance: none;
+  background-color: #ffffff;
+  background-image: none;
+  border: 1px solid #d4d4d8;
+  border-radius: 6px;
+  box-sizing: border-box;
+  color: #1f1f1f;
+  cursor: pointer;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  height: 42px;
+  letter-spacing: 0.15px;
+  outline: none;
+  overflow: hidden;
+  padding: 0 16px;
+  position: relative;
+  text-align: center;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  vertical-align: middle;
+  white-space: nowrap;
+  width: auto;
+  max-width: 400px;
+  min-width: min-content;
+}
+
+.gsi-material-button .gsi-material-button-icon {
+  height: 20px;
+  margin-right: 12px;
+  min-width: 20px;
+  width: 20px;
+}
+
+.gsi-material-button .gsi-material-button-content-wrapper {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  height: 100%;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+}
+
+.gsi-material-button .gsi-material-button-contents {
+  flex-grow: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+}
+
+.gsi-material-button .gsi-material-button-state {
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.gsi-material-button:disabled {
+  cursor: not-allowed;
+  background-color: #e4e4e7;
+  border-color: #a1a1aa;
+  opacity: 0.7;
+}
+
+.gsi-material-button:not(:disabled):hover {
+  box-shadow: 0 0 0 2px rgba(200, 255, 0, 0.35);
+  background-color: #f4f4f5;
+}
+
+.gsi-material-button:not(:disabled):focus-visible {
+  outline: 2px solid #c8ff00;
+  outline-offset: 2px;
+}
+
+.gsi-material-button:not(:disabled):active .gsi-material-button-state {
+  background-color: #09090f;
+  opacity: 0.08;
+}
+
+/* Seamless Looping Character Motion on Hero Backdrop (when no video advert is set) */
+@keyframes heroCharacterLoop {
+  0% {
+    transform: scale(1.01) translate3d(0px, 0px, 0px) rotate(0deg);
+    filter: saturate(1.04) brightness(1);
+  }
+  25% {
+    transform: scale(1.045) translate3d(-1.2%, -0.8%, 0px) rotate(-0.35deg);
+    filter: saturate(1.1) brightness(1.04);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-0.4%, 0.6%, 0px) rotate(0.25deg);
+    filter: saturate(1.14) brightness(1.06);
+  }
+  75% {
+    transform: scale(1.035) translate3d(0.8%, -0.5%, 0px) rotate(-0.2deg);
+    filter: saturate(1.08) brightness(1.03);
+  }
+  100% {
+    transform: scale(1.01) translate3d(0px, 0px, 0px) rotate(0deg);
+    filter: saturate(1.04) brightness(1);
+  }
+}
+
+.hero-character-loop {
+  animation: heroCharacterLoop 12s ease-in-out infinite;
+  transform-origin: 78% 32%;
+  will-change: transform, filter;
+}
+
+@keyframes heroNeonSweep {
+  0%, 100% {
+    opacity: 0.16;
+    transform: translate3d(-4%, 0, 0);
+  }
+  50% {
+    opacity: 0.34;
+    transform: translate3d(4%, -2%, 0);
+  }
+}
+
+.hero-neon-sweep {
+  animation: heroNeonSweep 6.5s ease-in-out infinite;
+}
+
+/* Official Google 4-color accent strip for Connect Calendar */
+.google-accent-bar {
+  background: linear-gradient(
+    90deg,
+    #4285F4 0%,
+    #4285F4 25%,
+    #EA4335 25%,
+    #EA4335 50%,
+    #FBBC05 50%,
+    #FBBC05 75%,
+    #34A853 75%,
+    #34A853 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

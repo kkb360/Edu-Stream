@@ -1,0 +1,11 @@
+{
+  "name": "WACHAWI Edu-Stream",
+  "description": "Department Of Health Assistance",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
